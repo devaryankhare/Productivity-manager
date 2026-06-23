@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { ArrowRight, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 export function HeroSection() {
   return (
@@ -35,9 +36,11 @@ export function HeroSection() {
           transition={{ duration: 0.6, delay: 0.2 }}
           className="flex flex-wrap gap-4"
         >
-          <button className="px-8 py-4 bg-primary text-white rounded-2xl font-semibold shadow-xl shadow-teal-500/20 hover:bg-teal-800 hover:-translate-y-1 transition-all flex items-center gap-2">
-            Start Your First Goal <ArrowRight size={20} />
-          </button>
+          <Link href="/goals/new">
+            <button className="px-8 py-4 bg-primary text-white rounded-2xl font-semibold shadow-xl shadow-teal-500/20 hover:bg-teal-800 hover:-translate-y-1 transition-all flex items-center gap-2 cursor-pointer">
+              Start Your First Goal <ArrowRight size={20} />
+            </button>
+          </Link>
           <button className="px-8 py-4 bg-white text-slate-800 rounded-2xl font-semibold shadow-lg hover:bg-slate-50 hover:-translate-y-1 transition-all">
             View Analytics
           </button>
