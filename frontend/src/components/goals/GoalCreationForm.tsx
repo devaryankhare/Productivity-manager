@@ -5,33 +5,27 @@ import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { ArrowRight, Loader2, Target, CalendarDays, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { generateGoal } from "@/lib/api";
 
 export function GoalCreationForm() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     monthGoal: "",
     dailyGoal: "",
-    timeframe: "1 month"
+    timeframe: "1 month" as "1 week" | "1 month" | "3 months" | "6 months",
   });
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setError("");
     try {
-      const response = await fetch("/api/goals/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      const data = await response.json();
-      
-      // Store in localStorage temporarily since we have no DB
-      localStorage.setItem(`roadmap_${data.id}`, JSON.stringify(data));
-      
-      router.push(`/roadmaps/${data.id}`);
-    } catch (error) {
-      console.error("Failed to generate goal:", error);
+      const data = await generateGoal(formData);
+      router.push(`/roadmaps/${data._id || data.id}`);
+    } catch (err: any) {
+      setError(err.message || "Failed to generate roadmap. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -41,7 +35,7 @@ export function GoalCreationForm() {
       <PremiumCard className="p-4" glowOnHover={false}>
         <div className="space-y-8">
           <div className="text-center space-y-2">
-            <h2 className="text-3xl font-bold text-slate-800">What's your next big goal?</h2>
+            <h2 className="text-3xl font-bold text-slate-800">What&apos;s your next big goal?</h2>
             <p className="text-slate-500">Our Supervisor Agent will design a custom roadmap for you.</p>
           </div>
 
@@ -89,7 +83,12 @@ export function GoalCreationForm() {
                 <select
                   className="w-full px-4 py-3 rounded-xl border border-teal-100 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-slate-700 appearance-none cursor-pointer"
                   value={formData.timeframe}
-                  onChange={(e) => setFormData({ ...formData, timeframe: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      timeframe: e.target.value as typeof formData.timeframe,
+                    })
+                  }
                   disabled={isSubmitting}
                 >
                   <option value="1 week">1 Week</option>
@@ -100,6 +99,16 @@ export function GoalCreationForm() {
               </motion.div>
             )}
           </div>
+
+          {error && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-sm text-red-500 bg-red-50 border border-red-100 px-4 py-3 rounded-xl"
+            >
+              {error}
+            </motion.p>
+          )}
 
           <div className="pt-4 flex justify-end">
             {step < 3 ? (
@@ -117,14 +126,9 @@ export function GoalCreationForm() {
                 className="px-8 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-semibold shadow-lg shadow-teal-500/30 hover:shadow-teal-500/50 hover:-translate-y-0.5 transition-all flex items-center gap-2 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer"
               >
                 {isSubmitting ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin" />
-                    Generating Roadmap...
-                  </>
+                  <><Loader2 size={18} className="animate-spin" /> Generating Roadmap...</>
                 ) : (
-                  <>
-                    Generate Plan <ArrowRight size={18} />
-                  </>
+                  <>Generate Plan <ArrowRight size={18} /></>
                 )}
               </button>
             )}
