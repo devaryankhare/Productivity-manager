@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { changeTask, localDay, type Roadmap, type Task } from "@/lib/api";
+import { changeTask, deleteTask, localDay, type Roadmap, type Task } from "@/lib/api";
 
 export function TaskRow({ task, planId, caption, onUpdate }: {
   task: Task;
@@ -12,11 +12,11 @@ export function TaskRow({ task, planId, caption, onUpdate }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function save(data: { dueDate?: string; completed?: boolean }) {
+  async function save(data: { dueDate?: string; completed?: boolean } | "delete") {
     setBusy(true);
     setError("");
     try {
-      onUpdate(await changeTask(planId, task._id, data));
+      onUpdate(data === "delete" ? await deleteTask(planId, task._id) : await changeTask(planId, task._id, data));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save.");
     } finally {
@@ -38,6 +38,11 @@ export function TaskRow({ task, planId, caption, onUpdate }: {
         <input type="date" aria-label={"Due date for " + task.title} disabled={busy}
           className="rounded-md bg-slate-100 p-1 text-slate-700" value={task.dueDate}
           onChange={e => { if (e.target.value) save({ dueDate: e.target.value }); }} />
+        <button type="button" className="text-red-700 hover:underline" disabled={busy}
+          aria-label={"Delete " + task.title}
+          onClick={() => {
+            if (window.confirm("Delete this task permanently?\n\n" + task.title)) save("delete");
+          }}>Delete</button>
         {busy && "Saving..."}
       </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}

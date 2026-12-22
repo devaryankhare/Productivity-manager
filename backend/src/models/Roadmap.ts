@@ -24,6 +24,8 @@ const RoadmapSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     title: { type: String, required: true },
     startDate: String,
+    inbox: Boolean,
+    weekdays: [Number],
     goal: String,
     timeframe: { type: String, required: true },
     dailyCommitment: { type: String, default: 'Flexible' },
@@ -32,6 +34,8 @@ const RoadmapSchema = new Schema(
   },
   { timestamps: true, optimisticConcurrency: true }
 );
+
+RoadmapSchema.index({ userId: 1, inbox: 1 }, { unique: true, partialFilterExpression: { inbox: true } });
 
 const Roadmap = model('Roadmap', RoadmapSchema);
 

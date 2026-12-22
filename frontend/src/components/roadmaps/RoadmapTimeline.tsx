@@ -36,6 +36,18 @@ export function RoadmapTimeline({ roadmapId }: { roadmapId: string }) {
     return <div className="p-8 text-center text-slate-500 animate-pulse">Loading roadmap data...</div>;
   }
 
+  const weeks = new Map<string, Roadmap["milestones"][number]["tasks"]>();
+  const tasks = roadmap.milestones.flatMap(m => m.tasks)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  for (const task of tasks) {
+    const date = new Date(task.dueDate);
+    date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+    const monday = date.toISOString().slice(0, 10);
+    const group = weeks.get(monday) || [];
+    group.push(task);
+    weeks.set(monday, group);
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-8 relative z-10">
       <PremiumCard glowOnHover={false}>
@@ -54,6 +66,25 @@ export function RoadmapTimeline({ roadmapId }: { roadmapId: string }) {
           )}
         </div>
       </PremiumCard>
+
+      <section className="rounded-2xl border border-teal-100 bg-white p-5 space-y-3">
+        <h2 className="font-bold text-xl">Weekly schedule</h2>
+        {Array.from(weeks, ([monday, items], index) => (
+          <details key={monday} open={index === 0} className="rounded-xl bg-slate-50 px-4 py-3">
+            <summary className="cursor-pointer font-medium text-teal-800">
+              Week of {monday} ({items.filter(t => t.completed).length}/{items.length} complete)
+            </summary>
+            {items.map(task => (
+              <div key={task._id} className="flex items-start gap-3 mt-3 text-sm">
+                <time dateTime={task.dueDate} className="shrink-0 font-medium text-slate-600">
+                  {new Date(task.dueDate + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+                </time>
+                <span className={task.completed ? "line-through text-slate-500" : ""}>{task.title}</span>
+              </div>
+            ))}
+          </details>
+        ))}
+      </section>
 
       <div className="relative pl-6 md:pl-0 pt-8">
         {/* Timeline Line */}

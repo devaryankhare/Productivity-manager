@@ -63,6 +63,7 @@ export async function getMe() {
 
 // ── Goals ─────────────────────────────────────────────────────────────────────
 export async function generateGoal(data: {
+  weekdays?: number[];
   monthGoal: string;
   dailyGoal?: string;
   timeframe: string;
@@ -92,6 +93,7 @@ export interface RoadmapSummary {
 
 export interface Roadmap extends RoadmapSummary {
   dailyCommitment: string;
+  weekdays?: number[];
   goal?: string;
   startDate: string;
   milestones: {
@@ -102,11 +104,51 @@ export interface Roadmap extends RoadmapSummary {
   }[];
 }
 
-export function sendChat(messages: { role: 'user' | 'model'; text: string }[]) {
-  return apiFetch<Turn>('/api/chat', {
-    method: 'POST',
-    body: JSON.stringify(messages),
+export async function sendChat(
+  messages: { role: 'user' | 'model'; text: string }[],
+  onText: (text: string) => void,
+  signal: AbortSignal
+) {
+  const res = await fetch(API_URL + '/api/chat', {
+    method: 'POST', body: JSON.stringify(messages), signal,
+    headers: {
+      'Content-Type': 'application/json', Accept: 'text/event-stream',
+      Authorization: 'Bearer ' + getToken(), 'X-Local-Date': localDay(),
+    },
   });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || 'Could not start chat.');
+  }
+  if (!res.body) throw new Error('Chat stream unavailable.');
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = '';
+  let reply = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) throw new Error('Chat disconnected before saving. Please retry.');
+      pending += value;
+      const frames = pending.split(/\r?\n\r?\n/);
+      pending = frames.pop() || '';
+      for (const frame of frames) {
+        const lines = frame.split(/\r?\n/);
+        const name = lines.find(l => l.startsWith('event:'))?.slice(6).trim();
+        const payload = lines.find(l => l.startsWith('data:'));
+        if (!payload) continue;
+        const data = JSON.parse(payload.slice(5));
+        if (name === 'error') throw new Error(data.error);
+        if (name === 'replace') { reply = data.text; onText(reply); }
+        if (name === 'delta') {
+          reply += data.text;
+          onText(reply);
+        }
+        if (name === 'done') return { reply, _id: String(data._id), action: data.action as Turn['action'], status: data.status as Turn['status'], additional: data.additional as Turn[] | undefined };
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 export interface Task {
@@ -117,7 +159,19 @@ export interface Task {
   dueDate: string;
 }
 
-export interface Turn { _id: string; question: string; reply: string }
+export interface Turn {
+  _id: string;
+  question: string;
+  reply: string;
+  action?: { heading: string; label: string; lines: string[] };
+  status?: 'pending' | 'applying' | 'applied' | 'cancelled' | 'expired';
+}
+
+export function decideTasks(id: string, decision: 'confirm' | 'cancel') {
+  return apiFetch<{ status: Turn['status']; plan?: Roadmap }>('/api/chat/' + id + '/decision', {
+    method: 'POST', body: JSON.stringify({ decision }),
+  });
+}
 
 export function localDay(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -129,6 +183,10 @@ export function saveTurn(id: string) {
   return apiFetch<Roadmap>('/api/goals/chat/' + id, {
     method: 'POST', body: JSON.stringify({ startDate: localDay() }),
   });
+}
+
+export function deleteTask(plan: string, task: string) {
+  return apiFetch<Roadmap>('/api/roadmaps/' + plan + '/tasks/' + task, { method: 'DELETE' });
 }
 
 export function changeTask(plan: string, task: string, data: { completed?: boolean; dueDate?: string }) {

@@ -72,9 +72,8 @@ export function Planner({ view }: { view: keyof typeof headings }) {
     if (filter === "Completed") return t.completed;
     return true;
   });
-  const update = (plan: Roadmap) => setPlans(prev => prev.map(p =>
-    p._id === plan._id ? plan : p
-  ));
+  const update = (plan: Roadmap) => setPlans(prev => prev.some(p => p._id === plan._id)
+    ? prev.map(p => p._id === plan._id ? plan : p) : [plan, ...prev]);
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-8 py-8 space-y-6 [overflow-wrap:anywhere]">
@@ -155,7 +154,7 @@ export function Planner({ view }: { view: keyof typeof headings }) {
             {shown.map(({ plan, milestone, task }) => <TaskRow key={task._id} task={task} planId={plan._id} caption={plan.title + " / " + milestone} onUpdate={update} />)}
             {dashboard && <Link className="text-teal-700 underline" href="/tasks">View all tasks</Link>}
           </section>
-          {dashboard && <div id="assistant" className="min-w-0"><ChatInterface saved={plans.map(p => p._id)} /></div>}
+          {dashboard && <div id="assistant" className="min-w-0"><ChatInterface onUpdate={update} saved={plans.map(p => p._id)} /></div>}
         </div>
       )}
     </div>

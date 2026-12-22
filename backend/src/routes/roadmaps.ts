@@ -1,3 +1,4 @@
+import { refreshMilestones } from '../agents/tasks';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
@@ -49,18 +50,26 @@ router.patch('/:id/tasks/:taskId', async (req, res) => {
       task.completed = completed;
       task.completedAt = completed ? new Date() : null;
     }
-    let active = false;
-    for (const m of plan.milestones) {
-      if (m.tasks.every(t => t.completed)) m.status = 'completed';
-      else {
-        m.status = !active || m.tasks.some(t => t.completed) ? 'in_progress' : 'pending';
-        active = true;
-      }
-    }
+    refreshMilestones(plan);
     await plan.save();
     res.json(plan);
   } catch {
     res.status(409).json({ error: 'Unable to update task. Refresh and retry.' });
+  }
+});
+
+router.delete('/:id/tasks/:taskId', async (req, res) => {
+  try {
+    const plan = await Roadmap.findOne({ _id: req.params.id, userId: req.user!.id });
+    const task = plan?.milestones.flatMap(m => m.tasks).find(t => String(t._id) === req.params.taskId);
+    if (!plan || !task) return void res.status(404).json({ error: 'Task not found' });
+    withDates(plan);
+    task.deleteOne();
+    refreshMilestones(plan);
+    await plan.save();
+    res.json(plan);
+  } catch {
+    res.status(409).json({ error: 'Could not delete this task. Refresh and retry.' });
   }
 });
 

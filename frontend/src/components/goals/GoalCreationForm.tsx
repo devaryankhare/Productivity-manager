@@ -14,6 +14,7 @@ export function GoalCreationForm() {
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     monthGoal: "",
+    weekdays: [1, 2, 3, 4, 5, 6, 0],
     dailyGoal: "",
     timeframe: "1 month" as "1 week" | "1 month" | "3 months" | "6 months",
   });
@@ -96,6 +97,25 @@ export function GoalCreationForm() {
                   <option value="3 months">3 Months</option>
                   <option value="6 months">6 Months</option>
                 </select>
+                <fieldset disabled={isSubmitting} className="space-y-2">
+                  <legend className="font-semibold">Available days each week</legend>
+                  <div className="flex gap-2 flex-wrap">
+                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => {
+                      const day = (i + 1) % 7;
+                      const enabled = formData.weekdays.includes(day);
+                      return (
+                        <button key={label} type="button" aria-pressed={enabled}
+                          onClick={() => setFormData({ ...formData, weekdays: enabled
+                            ? formData.weekdays.filter(d => d !== day) : [...formData.weekdays, day] })}
+                          className={"rounded-xl px-3 py-2 text-sm font-medium " +
+                            (enabled ? "bg-teal-800 text-white" : "bg-slate-100 text-slate-600")}>
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-sm text-slate-500">Select at least one day. The scheduler also considers your other open tasks.</p>
+                </fieldset>
               </motion.div>
             )}
           </div>
@@ -122,11 +142,11 @@ export function GoalCreationForm() {
             ) : (
               <button
                 onClick={handleSubmit}
-                disabled={isSubmitting || !formData.monthGoal}
+                disabled={isSubmitting || !formData.weekdays.length || !formData.monthGoal}
                 className="px-8 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-semibold shadow-lg shadow-teal-500/30 hover:shadow-teal-500/50 hover:-translate-y-0.5 transition-all flex items-center gap-2 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer"
               >
                 {isSubmitting ? (
-                  <><Loader2 size={18} className="animate-spin" /> Generating Roadmap...</>
+                  <><Loader2 size={18} className="animate-spin" /> Planning and scheduling...</>
                 ) : (
                   <>Generate Plan <ArrowRight size={18} /></>
                 )}
