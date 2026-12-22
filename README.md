@@ -17,194 +17,133 @@
 
 ---
 
-## ✨ Overview
 
-**LifeOS** is a full-stack AI productivity manager that helps users set meaningful goals and instantly generates personalized, milestone-based roadmaps powered by **Google Gemini AI**. Track tasks, monitor deep-work time, maintain streaks, and chat with an AI assistant — all in one premium dashboard.
+## What LifeOS does
 
----
+Ask the dashboard assistant for a plan such as **"Teach me React in 14 days with 30 minutes of practice each day."** Click **Save as goal & schedule tasks** to turn the reply into a roadmap. Saving the same reply again opens the existing goal.
 
-## 🎯 Features
+| View | What you can do |
+| --- | --- |
+| Dashboard | See today's tasks, overdue work, completion totals and your streak. Chat with Gemini and revisit saved replies. |
+| Goals and Roadmaps | Create a goal, review milestones and see each plan's progress. |
+| Tasks | Filter by goal or status, change due dates, complete tasks and reopen them. |
+| Calendar | Browse months, select a day and see completed versus scheduled tasks. |
+| Analytics | Filter by goal and review overall progress, streaks and completions over the last seven days. |
 
-- 🤖 **AI Roadmap Generation** — Describe your goal; Gemini generates a structured roadmap with milestones and tasks
-- 📊 **Productivity Dashboard** — At-a-glance stats: tasks completed, productivity score, deep-work time, and streaks
-- 🗺️ **Roadmaps & Milestones** — View and manage AI-generated roadmaps with milestone tracking (`pending`, `in_progress`, `completed`)
-- 💬 **AI Chat Assistant** — Embedded chat interface for on-demand guidance
-- 🔐 **JWT Authentication** — Secure sign-up / login with hashed passwords (bcrypt)
-- 📱 **Responsive UI** — Built with Tailwind CSS v4, Framer Motion animations, and Radix UI primitives
+MongoDB stores accounts, chat exchanges, roadmaps and tasks. Sign in with the same account to recover your work after a refresh. The browser keeps the login token in local storage. When AI is enabled, the app sends chat context and goal details to Gemini for generation.
 
----
+The app starts plans on your local date. Calendar counts use due dates. Analytics uses the local day you completed each task. Reopening a task removes its completion from analytics. A streak counts consecutive active days ending today or yesterday.
 
-## 🏗️ Tech Stack
+## Run locally
 
-### Frontend
-| Technology | Purpose |
-|---|---|
-| [Next.js 16](https://nextjs.org/) (App Router) | React framework & routing |
-| [React 19](https://react.dev/) | UI library |
-| [TypeScript 5](https://www.typescriptlang.org/) | Type safety |
-| [Tailwind CSS v4](https://tailwindcss.com/) | Styling |
-| [Framer Motion](https://www.framer.com/motion/) | Animations |
-| [Zustand](https://zustand-demo.pmnd.rs/) | Client-side state management |
-| [Recharts](https://recharts.org/) | Data visualization |
-| [Lucide React](https://lucide.dev/) | Icons |
-| [Radix UI](https://www.radix-ui.com/) | Accessible UI primitives |
+Use Node.js 22 with npm and a running MongoDB instance. The frontend uses Next.js 16, React 19 and Tailwind CSS. The backend uses Express 4, TypeScript and Mongoose.
 
-### Backend
-| Technology | Purpose |
-|---|---|
-| [Express 4](https://expressjs.com/) | REST API server |
-| [TypeScript 5](https://www.typescriptlang.org/) | Type safety |
-| [MongoDB + Mongoose](https://mongoosejs.com/) | Database & ODM |
-| [Google Gemini (`@google/genai`)](https://ai.google.dev/) | AI roadmap generation |
-| [JSON Web Tokens](https://jwt.io/) | Authentication |
-| [bcryptjs](https://github.com/dcodeIO/bcrypt.js) | Password hashing |
-| [Zod](https://zod.dev/) | Request validation |
+### 1. Clone and install
 
----
+Run these commands from a terminal. Run subsequent commands from the repository root.
 
-## 📁 Project Structure
-
-```
-Productivity-manager/
-├── frontend/                  # Next.js App Router frontend
-│   └── src/
-│       ├── app/
-│       │   ├── page.tsx       # Main dashboard page
-│       │   ├── auth/          # Login & Register pages
-│       │   ├── goals/         # Goal creation page
-│       │   └── roadmaps/      # Roadmaps listing & detail
-│       ├── components/
-│       │   ├── ai-chat/       # AI chat interface
-│       │   ├── dashboard/     # Hero section & stats
-│       │   ├── goals/         # Goal form components
-│       │   ├── roadmaps/      # Roadmap & milestone cards
-│       │   ├── layout/        # Sidebar & navigation
-│       │   └── ui/            # Shared UI primitives
-│       ├── lib/               # API client & utilities
-│       └── store/             # Zustand state stores
-│
-└── backend/                   # Express REST API
-    └── src/
-        ├── index.ts           # Server entry point
-        ├── routes/
-        │   ├── auth.ts        # /api/auth — register, login
-        │   ├── goals.ts       # /api/goals — AI roadmap generation
-        │   └── roadmaps.ts    # /api/roadmaps — CRUD operations
-        ├── models/
-        │   ├── User.ts        # User schema
-        │   └── Roadmap.ts     # Roadmap + Milestone + Task schemas
-        ├── middleware/
-        │   └── auth.ts        # JWT verification middleware
-        └── lib/
-            ├── mongodb.ts     # DB connection
-            └── gemini.ts      # Gemini AI integration
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Node.js** v18+
-- **MongoDB** (local instance or [MongoDB Atlas](https://www.mongodb.com/atlas))
-- **Google Gemini API Key** (optional for local plans) — get one at [Google AI Studio](https://aistudio.google.com/)
-
----
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/your-username/Productivity-manager.git
+```sh
+git clone https://github.com/devaryankhare/Productivity-manager.git
 cd Productivity-manager
+npm ci --prefix backend
+npm ci --prefix frontend
 ```
 
----
+### 2. Configure the API
 
-### 2. Setup the Backend
+Create `backend/.env` if it does not exist. Keep existing secrets when updating a working installation.
 
-```bash
-cd backend
-npm install
-```
-
-Create a `.env` file in the `backend/` directory. Replace the JWT placeholder with a unique random secret. Leave the Gemini key blank for template-based roadmaps. To enable chat and AI planning, set the key and restart the API. You can override the default model with `GEMINI_MODEL`.
-
-Run `npm test` from `backend/` with MongoDB running on localhost port 27017. This creates and removes a temporary database and uses a simulated chat reply.
-
-```env
+```dotenv
 PORT=4000
-MONGODB_URI=mongodb://localhost:27017/lifeos
-GEMINI_API_KEY=
-JWT_SECRET=your_long_random_secret_here
+MONGODB_URI=mongodb://127.0.0.1:27017/lifeos
+JWT_SECRET=replace_with_a_random_secret
 FRONTEND_URL=http://localhost:3000
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-Start the backend dev server:
+Generate a JWT secret with the following command. Copy its output into `JWT_SECRET`. Changing the secret invalidates existing login tokens.
 
-```bash
-npm run dev
+```sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-The API will be running at **http://localhost:4000**.  
-Health check: `GET http://localhost:4000/health`
+Leave `GEMINI_API_KEY` blank to create template-based roadmaps through **Goals > New goal**. Chat, saving chat replies as goals and AI planning require a [Gemini key](https://aistudio.google.com/). Restart the API after editing the file.
 
----
+### 3. Start both servers
 
-### 3. Setup the Frontend
+Run each command in a separate terminal from the repository root.
 
-```bash
-cd ../frontend
-npm install
+```sh
+npm --prefix backend run dev
 ```
 
-Create a `.env.local` file in the `frontend/` directory:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:4000
+```sh
+npm --prefix frontend run dev
 ```
 
-Start the frontend dev server:
+Open [LifeOS](http://localhost:3000) and register. Check [API health](http://localhost:4000/health) if the frontend cannot reach the backend. For a different API address, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and restart Next.js.
 
-```bash
-npm run dev
+## Tests and production builds
+
+```sh
+npm --prefix backend test
+npm --prefix frontend run lint
+npm --prefix frontend run build
 ```
 
-The app will be running at **http://localhost:3000**.
+The API test compiles the backend, creates an isolated database on MongoDB at `127.0.0.1:27017` and removes it afterward. It tests account isolation, chat history, saving a goal twice, scheduling, completion and reopening tasks. It simulates Gemini responses, so it does not verify your live key.
 
----
+For a production build without tests, run `npm --prefix backend run build` and the frontend build above. After building, start each server in its own terminal with `npm --prefix backend start` and `npm --prefix frontend start`.
 
-## 🔌 API Reference
+## Hosting and environment variables
 
-All protected routes require an `Authorization: Bearer <token>` header.
+**Deployment status:** Local builds and the main user flow have been tested. A hosted deployment has not been verified.
 
-### Auth
+A straightforward setup is a Vercel frontend, a Node.js service for the API and MongoDB Atlas. Set up a [database user and network access](https://www.mongodb.com/docs/atlas/connect-to-cluster/) for the API host. A new Atlas database starts empty. Migrate local data separately if needed.
 
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| `POST` | `/api/auth/register` | Create a new user | ❌ |
-| `POST` | `/api/auth/login` | Login & receive JWT | ❌ |
+| Service | Root directory | Build | Start |
+| --- | --- | --- | --- |
+| Next.js on Vercel | `frontend` | Next.js defaults | Managed by Vercel |
+| Node.js API | `backend` | `npm ci && npm run build` | `npm start` |
 
-### Goals
+In Vercel, import this repository and select the [frontend root directory](https://vercel.com/docs/monorepos). Under **Project > Settings > Environment Variables**, select **Production** and add the frontend variable below. Set the backend variables on the API host. Use the actual HTTPS origins without trailing slashes.
 
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| `POST` | `/api/chat` | Send a conversation to Gemini | ? |
-| `POST` | `/api/goals/generate` | Generate and save a roadmap | ✅ |
-
-### Using your schedule
-
-Sign in and create a goal, or ask the dashboard assistant for a plan and click **Save as goal & schedule tasks**. Each saved reply creates one goal. Reopening the same reply takes you back to that roadmap. New chat messages are stored per account.
-
-Dates start on your local day. Older roadmaps without scheduled dates are distributed across the original timeframe from their creation date. Change dates or check off tasks in Tasks, Calendar or the roadmap. Analytics counts completed tasks by the local day of completion. Reopening removes that completion from the chart and streak.
-
-| Method | Authenticated endpoint | Action |
+| Where | Variable | Production value |
 | --- | --- | --- |
-| GET | /api/chat | Load saved messages |
-| POST | /api/goals/chat/:id | Schedule a saved reply using startDate (YYYY-MM-DD) |
-| PATCH | /api/roadmaps/:id/tasks/:taskId | Set completed or dueDate (YYYY-MM-DD) |
+| Frontend | `NEXT_PUBLIC_API_URL` | API origin, e.g. `https://api.example.com`, without `/api` |
+| Backend | `FRONTEND_URL` | Exact frontend origin, e.g. `https://your-project.vercel.app` |
+| Backend | `MONGODB_URI` | Atlas connection string including the database name |
+| Backend | `JWT_SECRET` | A separate random production secret |
+| Backend | `GEMINI_API_KEY` | Server-side Gemini key for AI features |
+| Backend | `GEMINI_MODEL` | Optional model override supported by your key |
 
-**Request body for `/api/goals/generate`:**
+Keep secrets out of Git and all `NEXT_PUBLIC_` variables. [Redeploy after changing Vercel variables](https://vercel.com/docs/environment-variables/managing-environment-variables). The API allows one configured frontend origin, so preview domains need separate configuration.
+
+To host the API on Vercel too, use a separate project rooted at `backend`. First adapt and test the [Express entry point](https://vercel.com/docs/frameworks/backend/express). The current server connects to MongoDB and starts listening only when executed directly. A function importing the app needs a supported export and database initialization before handling requests.
+
+Before sharing the link, test registration, chat, saving a goal and completing a task from the hosted site. Reload and verify persistence. Add request limits for authentication and AI generation and configure provider quotas before opening registration to the public.
+
+## API reference
+
+Send JSON request bodies. Protected routes require `Authorization: Bearer <token>`.
+
+| Method | Path | Login required | Purpose |
+| --- | --- | --- | --- |
+| GET | `/health` | No | Check the API process |
+| POST | `/api/auth/register` | No | Register with name, email and password |
+| POST | `/api/auth/login` | No | Exchange email and password for a token |
+| GET | `/api/auth/me` | Yes | Read the current profile |
+| GET | `/api/chat` | Yes | Read saved exchanges |
+| POST | `/api/chat` | Yes | Send an array of role and text objects ending with a user message |
+| POST | `/api/goals/generate` | Yes | Create a roadmap from a goal |
+| POST | `/api/goals/chat/:id` | Yes | Save a chat exchange as a roadmap with `startDate` |
+| GET | `/api/roadmaps` | Yes | List the user's roadmaps and tasks |
+| GET | `/api/roadmaps/:id` | Yes | Read one roadmap |
+| PATCH | `/api/roadmaps/:id/tasks/:taskId` | Yes | Set `completed`, `dueDate` or both using the task's MongoDB `_id` |
+
+Example request body for `POST /api/goals/generate`
+
 ```json
 {
   "monthGoal": "Learn React and Next.js",
@@ -212,57 +151,8 @@ Dates start on your local day. Older roadmaps without scheduled dates are distri
   "timeframe": "1 month"
 }
 ```
-> `timeframe` accepts: `"1 week"` | `"1 month"` | `"3 months"` | `"6 months"`
 
-### Roadmaps
-
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| `GET` | `/api/roadmaps` | Fetch all roadmaps for the user | ✅ |
-| `GET` | `/api/roadmaps/:id` | Get a single roadmap | ✅ |
-| `PATCH` | `/api/roadmaps/:id` | Update milestone/task progress | ✅ |
-| `DELETE` | `/api/roadmaps/:id` | Delete a roadmap | ✅ |
-
----
-
-## 🗄️ Data Models
-
-### Roadmap
-```
-Roadmap
-├── userId          (ref: User)
-├── title           (string)
-├── timeframe       (string)
-├── dailyCommitment (string)
-├── summary         (string)
-└── milestones[]
-    ├── id
-    ├── title
-    ├── status    ("pending" | "in_progress" | "completed")
-    └── tasks[]
-        ├── id
-        ├── title
-        └── completed (boolean)
-```
-
----
-
-## 🛠️ Available Scripts
-
-### Backend
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server with hot reload (`ts-node-dev`) |
-| `npm run build` | Compile TypeScript to `dist/` |
-| `npm start` | Run compiled production build |
-
-### Frontend
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start Next.js dev server |
-| `npm run build` | Build for production |
-| `npm start` | Start production server |
-| `npm run lint` | Run ESLint |
+The goal form accepts `1 week`, `1 month`, `3 months` or `6 months`. Supply dates as `YYYY-MM-DD`.
 
 ---
 
