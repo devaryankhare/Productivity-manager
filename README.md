@@ -108,7 +108,7 @@ Productivity-manager/
 
 - **Node.js** v18+
 - **MongoDB** (local instance or [MongoDB Atlas](https://www.mongodb.com/atlas))
-- **Google Gemini API Key** — get one at [Google AI Studio](https://aistudio.google.com/)
+- **Google Gemini API Key** (optional for local plans) — get one at [Google AI Studio](https://aistudio.google.com/)
 
 ---
 
@@ -128,12 +128,14 @@ cd backend
 npm install
 ```
 
-Create a `.env` file in the `backend/` directory:
+Create a `.env` file in the `backend/` directory. Replace the JWT placeholder with a unique random secret. Leave the Gemini key blank for template-based roadmaps. To enable chat and AI planning, set the key and restart the API. You can override the default model with `GEMINI_MODEL`.
+
+Run `npm test` from `backend/` with MongoDB running on localhost port 27017. This creates and removes a temporary database and uses a simulated chat reply.
 
 ```env
 PORT=4000
 MONGODB_URI=mongodb://localhost:27017/lifeos
-GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_API_KEY=
 JWT_SECRET=your_long_random_secret_here
 FRONTEND_URL=http://localhost:3000
 ```
@@ -187,7 +189,20 @@ All protected routes require an `Authorization: Bearer <token>` header.
 
 | Method | Endpoint | Description | Auth |
 |--------|----------|-------------|------|
-| `POST` | `/api/goals/generate` | Generate an AI roadmap from a goal | ✅ |
+| `POST` | `/api/chat` | Send a conversation to Gemini | ? |
+| `POST` | `/api/goals/generate` | Generate and save a roadmap | ✅ |
+
+### Using your schedule
+
+Sign in and create a goal, or ask the dashboard assistant for a plan and click **Save as goal & schedule tasks**. Each saved reply creates one goal. Reopening the same reply takes you back to that roadmap. New chat messages are stored per account.
+
+Dates start on your local day. Older roadmaps without scheduled dates are distributed across the original timeframe from their creation date. Change dates or check off tasks in Tasks, Calendar or the roadmap. Analytics counts completed tasks by the local day of completion. Reopening removes that completion from the chart and streak.
+
+| Method | Authenticated endpoint | Action |
+| --- | --- | --- |
+| GET | /api/chat | Load saved messages |
+| POST | /api/goals/chat/:id | Schedule a saved reply using startDate (YYYY-MM-DD) |
+| PATCH | /api/roadmaps/:id/tasks/:taskId | Set completed or dueDate (YYYY-MM-DD) |
 
 **Request body for `/api/goals/generate`:**
 ```json

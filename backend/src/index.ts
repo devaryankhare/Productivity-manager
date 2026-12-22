@@ -1,12 +1,13 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import connectToDatabase from './lib/mongodb';
+import chatRoutes from './routes/chat';
 import authRoutes from './routes/auth';
 import goalsRoutes from './routes/goals';
 import roadmapsRoutes from './routes/roadmaps';
 
-dotenv.config();
+
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -24,6 +25,7 @@ app.get('/health', (_req, res) => {
 });
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+app.use('/api/chat', chatRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/goals', goalsRoutes);
 app.use('/api/roadmaps', roadmapsRoutes);
@@ -42,4 +44,5 @@ async function main() {
   }
 }
 
-main();
+export { app };
+if (require.main === module) main();

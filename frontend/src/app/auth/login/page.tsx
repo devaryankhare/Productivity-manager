@@ -22,8 +22,8 @@ export default function LoginPage() {
     try {
       await login(form.email, form.password);
       router.push("/");
-    } catch (err: any) {
-      setError(err.message || "Login failed. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
     }
   };
 

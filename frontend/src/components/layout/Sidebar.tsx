@@ -12,7 +12,7 @@ import {
   Calendar,
   BarChart3,
   Bot,
-  Settings,
+  LogIn,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -28,7 +28,7 @@ const navItems = [
   { name: "Tasks", href: "/tasks", icon: CheckSquare },
   { name: "Calendar", href: "/calendar", icon: Calendar },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
-  { name: "AI Assistant", href: "/ai-assistant", icon: Bot },
+  { name: "AI Assistant", href: "/#assistant", icon: Bot },
 ];
 
 export function Sidebar() {
@@ -48,9 +48,9 @@ export function Sidebar() {
     <motion.aside
       initial={false}
       animate={{ width: isCollapsed ? 80 : 260 }}
-      className="h-screen sticky top-0 border-r border-teal-100/50 bg-white/40 backdrop-blur-xl flex flex-col z-40 transition-all duration-300"
+      className="max-md:!w-16 max-md:overflow-hidden h-screen sticky top-0 border-r border-teal-100/50 bg-white/40 backdrop-blur-xl flex flex-col z-40 transition-all duration-300"
     >
-      <div className="p-6 flex items-center justify-between">
+      <div className="p-6 max-md:hidden flex items-center justify-between">
         {!isCollapsed && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -69,16 +69,16 @@ export function Sidebar() {
         </button>
       </div>
 
-      <nav className="flex-1 px-4 space-y-2 mt-4 overflow-y-auto">
+      <nav className="flex-1 px-4 max-md:px-2 space-y-2 mt-4 overflow-y-auto">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
 
           return (
-            <Link key={item.name} href={item.href}>
+            <Link key={item.name} href={item.href} title={item.name}>
               <div
                 className={cn(
-                  "flex items-center px-3 py-3 rounded-xl transition-all duration-300 group relative overflow-hidden",
+                  "flex items-center px-3 py-3 rounded-xl transition-all duration-300 group relative overflow-hidden max-md:[&>span]:hidden",
                   isActive
                     ? "text-white shadow-md shadow-teal-500/20"
                     : "text-slate-600 hover:bg-teal-50 hover:text-primary"
@@ -124,18 +124,11 @@ export function Sidebar() {
           </div>
         )}
 
-        {/* Settings */}
-        <Link href="/settings">
-          <div className="flex items-center px-3 py-3 rounded-xl text-slate-600 hover:bg-teal-50 hover:text-primary transition-colors group">
-            <Settings
-              size={22}
-              className="min-w-[22px] group-hover:rotate-45 transition-transform duration-300"
-            />
-            {!isCollapsed && <span className="ml-3 font-medium">Settings</span>}
-          </div>
-        </Link>
-
-        {/* Logout */}
+        {!user ? (
+          <Link href="/auth/login" className="flex gap-3 px-3 py-3 text-teal-700">
+            <LogIn size={22} />{!isCollapsed && "Sign in"}
+          </Link>
+        ) : (
         <button
           id="sidebar-logout"
           onClick={handleLogout}
@@ -144,6 +137,7 @@ export function Sidebar() {
           <LogOut size={22} className="min-w-[22px]" />
           {!isCollapsed && <span className="ml-3 font-medium">Logout</span>}
         </button>
+        )}
       </div>
     </motion.aside>
   );

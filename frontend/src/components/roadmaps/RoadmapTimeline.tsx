@@ -1,13 +1,14 @@
 "use client";
 
+import { TaskRow } from "@/components/TaskRow";
 import { useState, useEffect } from "react";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { CheckCircle2, Circle, AlertCircle, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
-import { getRoadmap } from "@/lib/api";
+import { getRoadmap, type Roadmap } from "@/lib/api";
 
 export function RoadmapTimeline({ roadmapId }: { roadmapId: string }) {
-  const [roadmap, setRoadmap] = useState<any>(null);
+  const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -15,8 +16,8 @@ export function RoadmapTimeline({ roadmapId }: { roadmapId: string }) {
       try {
         const data = await getRoadmap(roadmapId);
         setRoadmap(data);
-      } catch (err: any) {
-        setError(err.message || "Failed to load roadmap.");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load roadmap.");
         console.error("Error fetching roadmap:", err);
       }
     }
@@ -59,7 +60,7 @@ export function RoadmapTimeline({ roadmapId }: { roadmapId: string }) {
         <div className="absolute left-[39px] md:left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-primary via-secondary to-accent md:-translate-x-1/2 rounded-full opacity-30" />
 
         <div className="space-y-12">
-          {roadmap.milestones.map((milestone: any, index: number) => {
+          {roadmap.milestones.map((milestone, index: number) => {
             const isEven = index % 2 === 0;
             return (
               <div key={milestone.id} className={`relative flex flex-col md:flex-row items-center ${isEven ? "md:flex-row-reverse" : ""}`}>
@@ -86,13 +87,8 @@ export function RoadmapTimeline({ roadmapId }: { roadmapId: string }) {
                     >
                       <h3 className="text-xl font-bold text-slate-800 mb-4">{milestone.title}</h3>
                       <div className="space-y-3">
-                        {milestone.tasks.map((task: any) => (
-                          <div key={task.id} className={`flex items-start gap-3 ${isEven ? "md:flex-row-reverse" : ""}`}>
-                            <div className="mt-1 flex-shrink-0">
-                              <Circle size={16} className="text-slate-300" />
-                            </div>
-                            <p className="text-sm text-slate-600 font-medium leading-tight pt-0.5 text-left">{task.title}</p>
-                          </div>
+                        {milestone.tasks.map((task) => (
+                          <TaskRow key={task._id} task={task} planId={roadmap._id} onUpdate={setRoadmap} />
                         ))}
                       </div>
                     </motion.div>

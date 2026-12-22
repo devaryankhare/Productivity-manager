@@ -10,7 +10,7 @@ function getToken(): string | null {
   return localStorage.getItem('lifeos_token');
 }
 
-async function apiFetch<T = any>(
+async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
@@ -29,6 +29,10 @@ async function apiFetch<T = any>(
     ...options,
     headers,
   });
+
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
+    throw new Error('Please sign in to continue.');
+  }
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: 'Request failed' }));
@@ -65,15 +69,70 @@ export async function generateGoal(data: {
 }) {
   return apiFetch<{ _id: string; id?: string }>('/api/goals/generate', {
     method: 'POST',
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, startDate: localDay() }),
   });
 }
 
 // ── Roadmaps ──────────────────────────────────────────────────────────────────
 export async function getRoadmap(id: string) {
-  return apiFetch<any>(`/api/roadmaps/${id}`);
+  return apiFetch<Roadmap>(`/api/roadmaps/${id}`);
 }
 
 export async function listRoadmaps() {
-  return apiFetch<any[]>('/api/roadmaps');
+  return apiFetch<Roadmap[]>('/api/roadmaps');
+}
+
+export interface RoadmapSummary {
+  _id: string;
+  title: string;
+  timeframe: string;
+  summary: string;
+  createdAt: string;
+}
+
+export interface Roadmap extends RoadmapSummary {
+  dailyCommitment: string;
+  goal?: string;
+  startDate: string;
+  milestones: {
+    id: string;
+    title: string;
+    status: 'pending' | 'in_progress' | 'completed';
+    tasks: Task[];
+  }[];
+}
+
+export function sendChat(messages: { role: 'user' | 'model'; text: string }[]) {
+  return apiFetch<Turn>('/api/chat', {
+    method: 'POST',
+    body: JSON.stringify(messages),
+  });
+}
+
+export interface Task {
+  _id: string;
+  title: string;
+  completed: boolean;
+  completedAt?: string;
+  dueDate: string;
+}
+
+export interface Turn { _id: string; question: string; reply: string }
+
+export function localDay(date = new Date()) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+export const loadChat = () => apiFetch<Turn[]>('/api/chat');
+
+export function saveTurn(id: string) {
+  return apiFetch<Roadmap>('/api/goals/chat/' + id, {
+    method: 'POST', body: JSON.stringify({ startDate: localDay() }),
+  });
+}
+
+export function changeTask(plan: string, task: string, data: { completed?: boolean; dueDate?: string }) {
+  return apiFetch<Roadmap>('/api/roadmaps/' + plan + '/tasks/' + task, {
+    method: 'PATCH', body: JSON.stringify(data),
+  });
 }

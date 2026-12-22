@@ -24,8 +24,8 @@ export function GoalCreationForm() {
     try {
       const data = await generateGoal(formData);
       router.push(`/roadmaps/${data._id || data.id}`);
-    } catch (err: any) {
-      setError(err.message || "Failed to generate roadmap. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to generate roadmap. Please try again.");
       setIsSubmitting(false);
     }
   };

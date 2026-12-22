@@ -26,8 +26,8 @@ export default function RegisterPage() {
     try {
       await register(form.name, form.email, form.password);
       router.push("/");
-    } catch (err: any) {
-      setError(err.message || "Registration failed. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
     }
   };
 

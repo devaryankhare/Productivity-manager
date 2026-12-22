@@ -16,7 +16,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: system-ui, Arial, Helvetica, sans-serif;
   overflow-x: hidden;
 }
 
@@ -152,4 +152,36 @@ body {
 @keyframes float {
   0% { transform: translate(0, 0) scale(1); }
   100% { transform: translate(8%, 8%) scale(1.1); }
+}
+
+.chat-reply > * + * { margin-top: .75rem; }
+.chat-reply :is(h1,h2,h3,h4,h5,h6) {
+  color: var(--color-teal-800);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.chat-reply :is(h1,h2,h3,h4):not(:first-child) { margin-top: 1.25rem; }
+.chat-reply strong { color: var(--color-slate-900); font-weight: 600; }
+.chat-reply ul { list-style: disc; }
+.chat-reply ol { list-style: decimal; }
+.chat-reply :is(ul,ol) { padding-left: 1.35rem; }
+.chat-reply li + li { margin-top: .5rem; }
+.chat-reply li::marker { color: var(--color-teal-700); font-weight: 600; }
+.chat-reply a { color: var(--color-teal-700); text-decoration: underline; }
+.chat-reply hr { border-color: var(--color-teal-100); }
+.chat-reply blockquote { border-left: 3px solid var(--color-teal-300); padding-left: .75rem; }
+.chat-reply :not(pre) > code {
+  background: var(--color-teal-50);
+  color: var(--color-teal-900);
+  padding: .1rem .3rem;
+  border-radius: .25rem;
+}
+.chat-reply pre {
+  background: var(--color-slate-900);
+  color: white;
+  overflow-x: auto;
+  font-size: .8rem;
+  padding: .75rem;
+  border-radius: .6rem;
 }

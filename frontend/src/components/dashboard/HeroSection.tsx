@@ -41,9 +41,9 @@ export function HeroSection() {
               Start Your First Goal <ArrowRight size={20} />
             </button>
           </Link>
-          <button className="px-8 py-4 bg-white text-slate-800 rounded-2xl font-semibold shadow-lg hover:bg-slate-50 hover:-translate-y-1 transition-all">
-            View Analytics
-          </button>
+          <Link href="/roadmaps" className="px-8 py-4 bg-white text-slate-800 rounded-2xl font-semibold shadow-lg hover:bg-slate-50 hover:-translate-y-1 transition-all">
+            View Roadmaps
+          </Link>
         </motion.div>
       </div>
 

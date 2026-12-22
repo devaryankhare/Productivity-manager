@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { loadChat, saveTurn, sendChat } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { AssistantReply } from "./AssistantReply";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Bot, User, Sparkles } from "lucide-react";
 
@@ -8,10 +12,25 @@ interface Message {
   id: string;
   type: 'user' | 'agent';
   content: string;
-  agentType?: string;
+  turnId?: string;
 }
 
-export function ChatInterface() {
+export function ChatInterface({ saved }: { saved: string[] }) {
+  const router = useRouter();
+  const [saving, setSaving] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  async function createGoal(id: string) {
+    setSaving(id);
+    setError("");
+    try {
+      const plan = await saveTurn(id);
+      router.push("/roadmaps/" + plan._id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save.");
+      setSaving("");
+    }
+  }
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -21,24 +40,53 @@ export function ChatInterface() {
   ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const thread = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = thread.current;
+    const latest = panel?.lastElementChild;
+    if (panel && latest instanceof HTMLElement) panel.scrollTop = latest.offsetTop - 16;
+  }, [messages, isTyping]);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const [history, setHistory] = useState<Parameters<typeof sendChat>[0]>([]);
+  useEffect(() => {
+    let active = true;
+    loadChat().then(turns => {
+      if (!active || !turns.length) return;
+      setMessages(turns.flatMap<Message>(turn => [
+        { id: turn._id + "-q", type: "user", content: turn.question },
+        { id: turn._id, type: "agent", content: turn.reply, turnId: turn._id },
+      ]));
+      setHistory(turns.slice(-5).flatMap<Parameters<typeof sendChat>[0][number]>(turn => [
+        { role: "user", text: turn.question },
+        { role: "model", text: turn.reply.slice(0, 4000) },
+      ]));
+    }).catch(() => { if (active) setError("Could not load chat history."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const handleSend = async () => {
+    if (loading || isTyping || !input.trim()) return;
     
     const newMsg: Message = { id: Date.now().toString(), type: 'user', content: input };
     setMessages(prev => [...prev, newMsg]);
     setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      setMessages(prev => [...prev, {
-        id: Date.now().toString(),
-        type: 'agent',
-        content: "I've routed this to the Planning Agent. It is currently generating a roadmap for your goal.",
-        agentType: "Supervisor"
-      }]);
+    const conversation = [...history, { role: 'user' as const, text: input.trim() }];
+    let content: string;
+    let turnId: string | undefined;
+    try {
+      const { reply, _id } = await sendChat(conversation);
+      turnId = _id;
+      content = reply;
+      setHistory([...conversation, { role: 'model' as const, text: reply.slice(0, 4000) }].slice(-10));
+    } catch (err) {
+      content = err instanceof Error ? err.message : 'Chat unavailable.';
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
+    setMessages(prev => [...prev, { id: Date.now().toString(), type: 'agent', content, turnId }]);
   };
 
   return (
@@ -53,11 +101,11 @@ export function ChatInterface() {
             <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-white opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
           </span>
-          <span className="text-white text-xs font-medium">Online</span>
+          <span className="text-white text-xs font-medium">Gemini</span>
         </div>
       </div>
 
-      <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/50">
+      <div ref={thread} role="log" aria-label="Conversation" className="relative flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/50">
         <AnimatePresence>
           {messages.map(msg => (
             <motion.div
@@ -66,17 +114,24 @@ export function ChatInterface() {
               animate={{ opacity: 1, y: 0 }}
               className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              <div className={`flex gap-3 max-w-[80%] ${msg.type === 'user' ? 'flex-row-reverse' : ''}`}>
+              <div className={`flex gap-3 min-w-0 ${msg.type === 'user' ? 'max-w-[85%] flex-row-reverse' : 'max-w-full'}`}>
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${msg.type === 'user' ? 'bg-slate-200' : 'bg-primary text-white'}`}>
                   {msg.type === 'user' ? <User size={16} /> : <Bot size={16} />}
                 </div>
-                <div className={`p-3 rounded-2xl ${msg.type === 'user' ? 'bg-white text-slate-800 border border-slate-100' : 'bg-white border border-teal-100 text-slate-700'}`}>
-                  {msg.agentType && (
-                    <span className="text-[10px] font-bold text-secondary uppercase tracking-wider mb-1 block">
-                      {msg.agentType}
-                    </span>
+                <div className={`min-w-0 p-3 rounded-2xl ${msg.type === 'user' ? 'bg-white text-slate-800 border border-slate-100' : 'bg-white border border-teal-100 text-slate-700'}`}>
+                  {msg.type === "agent" ? (
+                    <>
+                      <AssistantReply content={msg.content} />
+                      {msg.turnId && (saved.includes(msg.turnId) ?
+                        <Link className="inline-block mt-3 text-teal-700 underline" href={"/roadmaps/" + msg.turnId}>View saved goal</Link> :
+                        <button disabled={!!saving} onClick={() => createGoal(msg.turnId!)}
+                          className="mt-4 rounded-lg bg-teal-800 py-2 px-3 text-white text-sm disabled:opacity-60">
+                          {saving === msg.turnId ? "Scheduling tasks..." : "Save as goal & schedule tasks"}
+                        </button>)}
+                    </>
+                  ) : (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{msg.content}</p>
                   )}
-                  <p className="text-sm leading-relaxed">{msg.content}</p>
                 </div>
               </div>
             </motion.div>
@@ -97,18 +152,20 @@ export function ChatInterface() {
       </div>
 
       <div className="p-4 bg-white border-t border-slate-100">
+        {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
         <div className="relative flex items-center">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            maxLength={4000}
             placeholder="Describe your next big goal..."
             className="w-full pl-4 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm"
           />
           <button
             onClick={handleSend}
-            disabled={!input.trim() || isTyping}
+            disabled={loading || !input.trim() || isTyping}
             className="absolute right-2 p-2 bg-primary text-white rounded-lg hover:bg-secondary disabled:opacity-50 disabled:hover:bg-primary transition-colors"
           >
             <Send size={16} />
